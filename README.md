@@ -40,6 +40,14 @@ A single ESP32-C6 cannot be both a Zigbee coordinator and a WiFi server — the 
 
 `age_s` is the authoritative freshness signal; `lqi` (0–255, or null) is advisory link quality of the last report — low `lqi` + high `age_s` = marginal link, high `lqi` + high `age_s` = a drop.
 
+A ready-to-run consumer is in [`examples/hub_client.py`](examples/hub_client.py) (stdlib only):
+
+```bash
+python3 examples/hub_client.py list                 # fleet table
+python3 examples/hub_client.py pair                 # open pairing window 180 s
+python3 examples/hub_client.py name <ieee> porch --kind climate --humidity-scale 10
+```
+
 ## Repo contents
 
 | Path | What |
@@ -47,6 +55,7 @@ A single ESP32-C6 cannot be both a Zigbee coordinator and a WiFi server — the 
 | `Zbhub_coord/Zbhub_coord.ino` | Chip A — Zigbee coordinator, decode, UART out |
 | `Zbhub_wifi/Zbhub_wifi.ino` | Chip B — UART in, state, HTTP API |
 | `Zbhub_wifi/secrets.h.example` | Template for WiFi credentials (copy to `secrets.h`, gitignored) |
+| `examples/hub_client.py` | Example LAN client for the hub HTTP API (fleet table, `/name`, `/pair`) — stdlib-only reference, mirrors the Pi's `soilctl.py` dashboard |
 | `docs/soil-sensor-rpi-handoff.md` | Full interface contract — UART wire protocol, HTTP API, identity model |
 | `soil_coordinator/soil_coordinator.ino` | **Legacy** — the original single-chip (USB-serial) coordinator, superseded by the dual-chip hub; kept for history |
 
