@@ -1,0 +1,13 @@
+# Secrets — never commit real WiFi/credentials
+secrets.h
+**/secrets.h
+
+# Arduino / build artifacts
+build/
+*.bin
+*.elf
+*.hex
+
+# OS cruft
+.DS_Store
+Thumbs.db
