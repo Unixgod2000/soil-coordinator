@@ -73,6 +73,16 @@ Base: `http://zbhub.local/` (mDNS) or the chip's LAN IP.
 
 **Three states a consumer must distinguish:** no reading yet (null metrics) → "no reading yet", not zero; stale (large `age_s`) → answer with a caveat; hub/link down (`/health` `link_age_s` high or request fails) → "can't reach the sensor".
 
+### Pi consumer layer — `soil-reader` + `soilctl.py`
+
+The deployment also runs a Pi-side aggregator, `soil-reader` (a systemd service on `http://127.0.0.1:8200`), with `soilctl.py` (`pi/soilctl.py`) as its CLI. It consumes the hub and adds management + alerting on top:
+
+- **Endpoints:** `/conditions`, `/health` (plus `serial_connected` / `mapped_shorts` fields carried over from its single-chip lineage), and **`/links`** — per-sensor delivery stats: `samples`, `window_s`, `last_gap_s`, `median_gap_s`, `longest_gap_s`, `miss_pct`, `roster_age_s`. This is the report-gap link-health tracker: climate sensors (fixed cadence) give a meaningful `miss_pct`; soil probes (event-driven) show gaps only.
+- **Per-sensor config** in the Pi's `~/soil/sensors.json`, set via `soilctl.py` and applied on `systemctl restart soil-reader`: `dry_below` (per-plant dry threshold, consulted when the sensor's own `moisture_warning` is absent), `humidity_scale` (per-sensor RH multiplier — 10 for the deci-% climate sensors), `offline_after_s` (silence before a sensor is flagged offline).
+- **`soilctl.py` commands:** `list`, `health`, `name <ieee> <name> [--label] [--climate|--plant]`, `dry-below`, `humidity-scale`, `offline-after`, `gaps`, `watch`. Base URL overridable via `SOIL_URL`.
+
+`humidity_scale` therefore exists in two places — chip B (for direct `zbhub.local` consumers) and `soil-reader` (for its `:8200` consumers); set it wherever your consumer reads from (10 for the climate sensors). Note: with the USB-attached coordinator retired and the hub now reached over the network, `soilctl.py`'s serial/USB references in its help text are historical.
+
 ---
 
 ## 4. Identity, naming & classification
@@ -89,6 +99,8 @@ Identity chain: **friendly name → IEEE → short → readings.** Bind everythi
 ## 5. Link health
 
 Direct RF metrics are only partially exposed by the esp-zigbee stack on C6: per-frame `ind.lqi` arrives as 0 on some healthy frames, and the neighbor table doesn't maintain LQI for sleepy end devices. Chip A works around this by keeping the **last non-zero per-frame LQI** per sensor and sending it with each reading. Read it as advisory: **`age_s` is the real health signal.** low `lqi` + high `age_s` = marginal link; high `lqi` + high `age_s` = a drop. The antenna/router question resolved to *no action* — the two-chip split plus normal delivery left every sensor reporting.
+
+For hard delivery numbers over time, the Pi `soil-reader`'s **`/links`** endpoint (via `soilctl.py gaps`) tracks per-sensor `samples`, `median`/`longest` gap, `miss_pct`, and `roster_age_s` across a window — the quantitative version of the same question.
 
 ---
 

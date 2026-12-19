@@ -48,6 +48,10 @@ python3 examples/hub_client.py pair                 # open pairing window 180 s
 python3 examples/hub_client.py name <ieee> porch --kind climate --humidity-scale 10
 ```
 
+### Pi consumer layer (`soil-reader` + `soilctl.py`)
+
+The deployment runs a Pi-side aggregator, `soil-reader` (systemd, `http://127.0.0.1:8200`), with `pi/soilctl.py` as its CLI. On top of the hub it adds per-sensor config in `~/soil/sensors.json` (`dry_below`, `humidity_scale`, `offline_after_s`; `systemctl restart soil-reader` to apply) and a `/links` delivery-stats endpoint (`soilctl.py gaps`). See the handoff doc for details. `soilctl.py` reads `SOIL_URL` (default `http://127.0.0.1:8200`); with the USB coordinator retired, its serial-era help text is historical.
+
 ## Repo contents
 
 | Path | What |
@@ -55,7 +59,8 @@ python3 examples/hub_client.py name <ieee> porch --kind climate --humidity-scale
 | `Zbhub_coord/Zbhub_coord.ino` | Chip A — Zigbee coordinator, decode, UART out |
 | `Zbhub_wifi/Zbhub_wifi.ino` | Chip B — UART in, state, HTTP API |
 | `Zbhub_wifi/secrets.h.example` | Template for WiFi credentials (copy to `secrets.h`, gitignored) |
-| `examples/hub_client.py` | Example LAN client for the hub HTTP API (fleet table, `/name`, `/pair`) — stdlib-only reference, mirrors the Pi's `soilctl.py` dashboard |
+| `pi/soilctl.py` | Production Pi management CLI — talks to the `soil-reader` service (`:8200`): naming, per-sensor dry/humidity/offline thresholds, `/links` gap stats, live `watch` |
+| `examples/hub_client.py` | Minimal stdlib client that talks to the hub's HTTP **directly** (`zbhub.local`) — reference for wiring a new consumer |
 | `docs/soil-sensor-rpi-handoff.md` | Full interface contract — UART wire protocol, HTTP API, identity model |
 | `soil_coordinator/soil_coordinator.ino` | **Legacy** — the original single-chip (USB-serial) coordinator, superseded by the dual-chip hub; kept for history |
 
